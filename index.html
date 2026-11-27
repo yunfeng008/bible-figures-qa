@@ -1,0 +1,1246 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>圣经人物问答 MVP</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f5f5f7;
+        --surface: #ffffff;
+        --surface-2: #f5f5f7;
+        --seg-bg: #e8e8ed;
+        --ink: #1d1d1f;
+        --ink-soft: #6e6e73;
+        --ink-faint: #86868b;
+        --line: #e3e3e8;
+        --blue: #0071e3;
+        --blue-soft: #e9f2fd;
+        --radius: 18px;
+        --shadow: 0 1px 2px rgba(0,0,0,.05), 0 6px 20px rgba(0,0,0,.05);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #000000;
+          --surface: #1c1c1e;
+          --surface-2: #2c2c2e;
+          --seg-bg: #2c2c2e;
+          --ink: #f5f5f7;
+          --ink-soft: #a1a1a6;
+          --ink-faint: #86868b;
+          --line: #38383a;
+          --blue: #2997ff;
+          --blue-soft: #10365e;
+          --shadow: 0 1px 2px rgba(0,0,0,.4);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+        font-size: 17px;
+        line-height: 1.7;
+      }
+      .wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 64px; }
+
+      .intro { margin: 4px 0 20px; }
+      .intro h1 { font-size: 28px; font-weight: 700; margin: 0 0 8px; }
+      .intro p { margin: 0; color: var(--ink-soft); font-size: 15.5px; line-height: 1.7; }
+
+      /* 模式切换：经文版 / 思想版 */
+      .mode-wrap { margin: 0 0 14px; }
+      .mode-label { font-size: 13px; font-weight: 600; color: var(--ink-faint); margin: 0 0 8px 4px; }
+      .mode-tabs { display: flex; gap: 3px; background: var(--seg-bg); border-radius: 13px; padding: 3px; }
+      .mode-tab {
+        flex: 1; appearance: none; border: none; background: transparent;
+        color: var(--ink-soft); border-radius: 10px; padding: 11px 6px 9px;
+        cursor: pointer; font-family: inherit; text-align: center;
+      }
+      .mode-tab .m-name { font-size: 17px; font-weight: 600; display: block; line-height: 1.25; }
+      .mode-tab .m-sub { font-size: 12px; color: var(--ink-faint); display: block; margin-top: 1px; line-height: 1.4; }
+      .mode-tab[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.14); }
+      .mode-tab[aria-selected="true"] .m-sub { color: var(--ink-soft); }
+      .mode-note { font-size: 13.5px; color: var(--ink-soft); line-height: 1.65; margin: 8px 4px 0; }
+
+      /* 人物切换：iOS 分段选择器 */
+      .tabs { display: flex; gap: 3px; background: var(--seg-bg); border-radius: 13px; padding: 3px; margin: 0 0 18px; }
+      .tab {
+        flex: 1; appearance: none; border: none; background: transparent;
+        color: var(--ink-soft); border-radius: 10px; padding: 10px 4px 8px;
+        cursor: pointer; font-family: inherit; text-align: center;
+      }
+      .tab .t-name { font-size: 19px; font-weight: 600; display: block; line-height: 1.25; }
+      .tab .t-sub { font-size: 12px; color: var(--ink-faint); display: block; margin-top: 1px; }
+      .tab[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.14); }
+      .tab[aria-selected="true"] .t-sub { color: var(--ink-soft); }
+      button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+      /* 档案卡 */
+      .profile {
+        background: var(--surface); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 22px 20px 12px; margin-bottom: 26px;
+      }
+      .profile .identity { font-size: 16px; margin: 0 0 18px; }
+      .profile h2 { font-size: 13px; font-weight: 600; color: var(--ink-faint); margin: 20px 0 6px; }
+      .profile h2:first-of-type { margin-top: 0; }
+      .scenes { list-style: none; margin: 0; padding: 0; }
+      .scenes li { padding: 9px 0; font-size: 15.5px; border-bottom: 1px solid var(--line); }
+      .scenes li:last-child { border-bottom: none; }
+      .scenes .ref { display: block; margin-top: 2px; }
+      .thoughts { list-style: none; margin: 0; padding: 0; }
+      .thoughts li { padding: 9px 0; font-size: 15.5px; display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); align-items: baseline; }
+      .thoughts li:last-child { border-bottom: none; }
+      .ref { font-size: 13px; color: var(--blue); white-space: nowrap; font-weight: 500; }
+      .scenes .ref { white-space: normal; }
+      .style-line { font-size: 15.5px; color: var(--ink-soft); margin: 0 0 10px; }
+
+      /* 思想画像：提炼总结，与经文原文引用视觉区分 */
+      .portrait { background: var(--surface-2); border: 1px dashed var(--line); border-radius: 12px; padding: 14px 16px 8px; margin-bottom: 10px; }
+      .portrait-note { font-size: 13.5px; color: var(--ink-soft); line-height: 1.65; margin: 0 0 6px; }
+      .p-item { padding: 9px 0; border-top: 1px solid var(--line); }
+      .p-head { margin: 0 0 3px; font-size: 14.5px; }
+      .p-text { margin: 0; font-size: 15px; line-height: 1.75; color: var(--ink-soft); }
+
+      /* 提问区 */
+      .ask h2, .answer-zone h2 { font-size: 20px; font-weight: 700; margin: 0 0 12px; }
+      .ask-row { display: flex; gap: 8px; }
+      .ask-row input {
+        flex: 1; min-width: 0; font: inherit; font-size: 17px;
+        padding: 13px 16px; border-radius: 13px;
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+      }
+      .ask-row input::placeholder { color: var(--ink-faint); }
+      .ask-btn {
+        appearance: none; border: none; cursor: pointer; font: inherit; font-weight: 600;
+        background: var(--blue); color: #fff;
+        padding: 13px 24px; border-radius: 13px; white-space: nowrap;
+      }
+      .ask-btn:active { filter: brightness(.92); }
+
+      /* 问题列表：一张白卡，逐行大按钮 */
+      .examples {
+        background: var(--surface); border-radius: var(--radius);
+        box-shadow: var(--shadow); overflow: hidden; margin-top: 16px;
+      }
+      .qitem {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        width: 100%; appearance: none; background: none; border: none;
+        border-bottom: 1px solid var(--line); padding: 16px;
+        font: inherit; font-size: 16.5px; line-height: 1.5;
+        color: var(--ink); text-align: left; cursor: pointer;
+      }
+      .qitem:last-child { border-bottom: none; }
+      .qitem:active { background: var(--surface-2); }
+      .qitem .chev { color: var(--ink-faint); font-size: 22px; line-height: 1; flex-shrink: 0; }
+
+      .chip {
+        appearance: none; cursor: pointer; font: inherit; font-size: 15px;
+        background: var(--surface-2); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px;
+      }
+      .chip:active { background: var(--blue-soft); }
+
+      /* 回答 */
+      .answer-zone { margin-top: 30px; }
+      .answer-card {
+        background: var(--surface); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 20px; margin-bottom: 14px;
+      }
+      .top-nav { margin: 0 0 4px; }
+      .back-link {
+        appearance: none; background: none; border: none; cursor: pointer;
+        font: inherit; font-size: 16.5px; font-weight: 500; color: var(--blue); padding: 6px 0;
+      }
+      .a-q { font-size: 14px; color: var(--ink-faint); margin: 0 0 16px; }
+      .a-q b { color: var(--ink-soft); font-weight: 500; }
+      .def-box {
+        background: var(--blue-soft); border-radius: 12px;
+        padding: 14px 16px; margin: 0 0 20px;
+        font-size: 15.5px; line-height: 1.8;
+      }
+      .a-sec { margin-bottom: 22px; }
+      .a-sec h3 { font-size: 14px; font-weight: 600; color: var(--ink-faint); margin: 0 0 8px; }
+      .a-sec p { margin: 0; font-size: 16.5px; }
+      .quote { background: var(--surface-2); border-radius: 12px; padding: 15px 16px; margin: 0 0 10px; }
+      .quote:last-child { margin-bottom: 0; }
+      .quote p { font-size: 17px; line-height: 1.8; margin: 0; }
+      .quote .ref { display: block; margin-top: 8px; }
+      .action { background: var(--surface-2); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; }
+      .action:last-child { margin-bottom: 0; }
+      .action .a-head { margin: 0 0 4px; font-size: 16px; }
+      .action .a-basis { margin: 0 0 6px; font-size: 14.5px; color: var(--ink-soft); }
+      .action .a-do { margin: 0; font-size: 16.5px; }
+      .action .a-arrow { color: var(--blue); font-weight: 700; }
+      .action .tag { display: block; margin-top: 6px; font-size: 12.5px; color: var(--ink-faint); }
+      .others { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; color: var(--ink-soft); }
+      .others button {
+        appearance: none; background: none; border: none; cursor: pointer; font: inherit;
+        color: var(--blue); font-weight: 500; padding: 4px 6px;
+      }
+
+      /* 答案底部导航：读完不用滑回去 */
+      .answer-nav { display: flex; gap: 10px; margin-top: 22px; }
+      .nav-btn {
+        flex: 1; appearance: none; border: none; cursor: pointer; font: inherit;
+        font-size: 16.5px; font-weight: 600; padding: 15px 10px;
+        border-radius: 14px; min-height: 54px;
+      }
+      .nav-back { background: var(--surface-2); color: var(--ink); }
+      .nav-next { background: var(--blue); color: #fff; }
+      .nav-btn:active { filter: brightness(.94); }
+
+      /* 思想发挥：与经文部分明确区分 */
+      .thought-box {
+        margin-top: 22px; padding: 16px 16px 6px;
+        background: #fff8e6; border: 1px solid #e8d48b; border-left: 5px solid #d9a441;
+        border-radius: 12px;
+      }
+      @media (prefers-color-scheme: dark) {
+        .thought-box { background: #2c2410; border-color: #6b5a1e; border-left-color: #d9a441; }
+      }
+      .thought-box h3 { font-size: 15px; font-weight: 700; margin: 0 0 6px; color: var(--ink); }
+      .thought-note { font-size: 13.5px; color: var(--ink-soft); line-height: 1.65; margin: 0 0 10px; }
+      .thought-box p.thought-text { font-size: 16px; line-height: 1.8; margin: 0 0 12px; color: var(--ink); }
+      .thought-box p.thought-text:last-child { margin-bottom: 10px; }
+
+      .nomatch {
+        background: var(--surface); border-radius: var(--radius);
+        padding: 20px; box-shadow: var(--shadow);
+      }
+      .nomatch p { margin: 0 0 14px; font-size: 16px; }
+      .topic-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+      .empty-hint { color: var(--ink-faint); font-size: 15px; margin: 0; }
+
+      /* 悬浮返回钮：读长答案时一直可见 */
+      .float-back {
+        position: fixed; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom));
+        width: 56px; height: 56px; border-radius: 50%; border: none;
+        background: var(--blue); color: #fff; font-size: 26px; line-height: 1;
+        cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,.28); z-index: 60;
+        display: flex; align-items: center; justify-content: center; padding: 0 0 4px;
+      }
+      .float-back[hidden] { display: none; }
+
+      footer {
+        margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line);
+        font-size: 13px; color: var(--ink-faint); line-height: 1.7;
+      }
+      footer p { margin: 0 0 4px; }
+
+      @media (max-width: 520px) {
+        .intro h1 { font-size: 25px; }
+        .profile { padding: 18px 16px 8px; }
+        .answer-card { padding: 16px; }
+        .ask-btn { padding: 13px 18px; }
+        .thoughts li { flex-direction: column; gap: 0; }
+        .answer-nav { flex-direction: column; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="intro">
+        <h1>听听他们怎么说</h1>
+        <p>选一位圣经人物，把你的问题给他。回答只用圣经里记载过的他的经历和原话，每条都带出处；经文没有直接说的，会明确标为推断，绝不替他编。</p>
+      </div>
+
+      <div class="mode-wrap">
+        <p class="mode-label">选择版本</p>
+        <div class="mode-tabs" role="tablist" aria-label="选择版本" id="modeTabs"></div>
+        <p class="mode-note" id="modeNote"></p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="选择人物" id="tabs"></div>
+
+      <section class="profile" id="profile" aria-label="人物档案"></section>
+
+      <section class="ask">
+        <h2 id="askTitle">问他一个问题</h2>
+        <div class="ask-row">
+          <input id="qInput" type="text" placeholder="比如：我很焦虑，睡不着，怎么办？" autocomplete="off" />
+          <button class="ask-btn" id="askBtn" type="button">提问</button>
+        </div>
+        <div class="examples" id="examples"></div>
+      </section>
+
+      <section class="answer-zone" id="answerZone" aria-live="polite">
+        <p class="empty-hint">点一个示例问题，或者输入你自己的问题试试。</p>
+      </section>
+
+      <footer>
+        <p>经文引用为《圣经》和合本（1919 年版）。</p>
+        <p>回答中「具体怎么做」里的动作，是依据该人物记载的思想所作的应用（每条已标注），不是经文原话；圣经没有记载的，工具会直接说明，不代人物发言。</p>
+      </footer>
+    </main>
+
+    <button class="float-back" id="floatBack" type="button" hidden aria-label="回到问题列表">↑</button>
+
+    <script>
+      "use strict";
+
+      /* ============ 资料库（全部来自新约本文，经文为和合本） ============ */
+
+      var PEOPLE = {
+        paul: {
+          name: "保罗",
+          sub: "使徒 · 书信",
+          identity: "原名扫罗，曾逼迫教会，后在大马士革路上归主，成为向外邦人传福音的使徒。新约十三封书信出自他手——罗马书、哥林多前后书、加拉太书等。",
+          scenes: [
+            { text: "逼迫教会，残害信徒，这是他最不堪的过去", ref: "使徒行传 8:3；腓立比书 3:6" },
+            { text: "在大马士革路上被大光照倒，听见主的声音，就此归主", ref: "使徒行传 9:3-6" },
+            { text: "身上有一根刺，三次求主挪去，主没有挪去", ref: "哥林多后书 12:7-9" },
+            { text: "多次坐牢、被打、遇船难，列过一张患难清单", ref: "哥林多后书 11:23-27" },
+            { text: "临终前在狱中写下最后一封信：「那美好的仗我已经打过了」", ref: "提摩太后书 4:7" }
+          ],
+          thoughts: [
+            { text: "患难生忍耐，忍耐生老练，老练生盼望", ref: "罗马书 5:3-4" },
+            { text: "神的恩典够用，能力在人的软弱上显得完全", ref: "哥林多后书 12:9" },
+            { text: "应当一无挂虑，凡事借着祷告告诉神", ref: "腓立比书 4:6" },
+            { text: "爱是恒久忍耐，又有恩慈", ref: "哥林多前书 13:4" },
+            { text: "或有余，或缺乏，随事随在都得了秘诀", ref: "腓立比书 4:12" }
+          ],
+          style: "逻辑严密，善于论证、层层推理，多用书信教导人；讲理之中带着牧者的心肠。",
+          portrait: [
+            { k: "核心思想一 · 恩典先于行为", text: "得救是「本乎恩，也因着信……也不是出于行为，免得有人自夸」（以弗所书 2:8-9）；「人称义是因着信，不在乎遵行律法」（罗马书 3:28）。先被神接纳，后有人的行善——这个次序，他从不放松。" },
+            { k: "核心思想二 · 十字架与复活是中心", text: "他说自己「在你们中间不知道别的，只知道耶稣基督并他钉十字架」（哥林多前书 2:2）；若基督没有复活，所传、所信便是枉然（哥林多前书 15:14）——复活是他全部信仰的根基。" },
+            { k: "核心思想三 · 教会是基督的身体，要合一", text: "他把教会比作基督的身体，肢体各不相同，却同属一身（哥林多前书 12:12-27）；待人处事要「用和平彼此联络，竭力保守圣灵所赐合而为一的心」（以弗所书 4:3）。" },
+            { k: "论证方式", text: "先讲神做了什么，再讲人当如何行：罗马书前十一章讲福音的道理，十二章以「所以」开头转入生活。他爱用反问（「岂不知」「断乎不可」），也爱拿自己的经历作证——加拉太书 1:11-16，他亲口讲自己从前逼迫教会、后来蒙召。" },
+            { k: "说话风格", text: "书信体，长句层层论证；直言责备时也不失温柔：「我小子啊，我为你们再受生产之苦，直等到基督成形在你们心里」（加拉太书 4:19）。" },
+            { k: "他不会说的话（边界）", text: "他不会说靠行为赚得救恩——「人称义不是因行律法，乃是因信耶稣基督」（加拉太书 2:16）；也不会淡化十字架，把福音讲成一般的道德劝勉。" }
+          ],
+          examples: [
+            "我很焦虑，晚上睡不着，怎么办？",
+            "我犯过大错，还能重新开始吗？",
+            "我总控制不住自己，做不想做的事",
+            "日子苦得看不到盼望，怎么撑下去？",
+            "缺钱、不够花的时候，怎么能知足？",
+            "何为福音式的生活？怎么把福音应用到生活方方面面、具体实践？",
+            "我做的事和不信的人有什么区别？好像缺了与福音的连结",
+            "保罗说『你们要效法我，像我效法基督一样』，到底效法哪些方面？"
+          ],
+          topics: {
+            suffering: {
+              label: "苦难",
+              scene: "保罗传道一生受尽患难。他在给哥林多教会的信里亲手列过一张清单：多受劳苦，多下监牢，多次被打，遇船难，在深海里漂了一昼一夜，又常遭饥渴、赤身露体。",
+              sceneRef: "哥林多后书 11:23-27",
+              quotes: [
+                { text: "不但如此，就是在患难中也是欢欢喜喜的；因为知道患难生忍耐，忍耐生老练，老练生盼望。", ref: "罗马书 5:3-4" }
+              ],
+              actions: [
+                { head: "苦在当下时", basis: "保罗列完自己的患难清单，仍说患难生忍耐、忍耐生老练、老练生盼望（罗马书 5:3-4；哥林多后书 11:23-27）", act: "把这件苦事写下来，后面补一句「它在教我忍耐什么」，写完就合上，不在脑子里反复转。" },
+                { head: "想麻痹自己时", basis: "保罗在患难中是「欢欢喜喜的」，靠的不是躲开（罗马书 5:3）", act: "难受时不刷手机、不靠吃喝压过去；出门走二十分钟，或给一位朋友打个电话，说一句实话。" },
+                { head: "对别人", basis: "保罗自己受着苦，还写信鼓励帖撒罗尼迦和腓立比的教会（腓立比书 1:12-14）", act: "今天给一位比你更难的人发条消息，或做一件小事——受苦时先伸手，往往比等着被安慰更有力量。" }
+              ]
+            },
+            anxiety: {
+              label: "焦虑",
+              scene: "《腓立比书》是保罗在监狱里写的信。他在信中说，自己的捆锁反而使福音传开了。就是在这样的处境里，他写下了劝人不要挂虑的话。",
+              sceneRef: "腓立比书 1:13-14",
+              quotes: [
+                { text: "应当一无挂虑，只要凡事借着祷告、祈求，和感谢，将你们所要的告诉神。神所赐、出人意外的平安必在基督耶稣里保守你们的心怀意念。", ref: "腓立比书 4:6-7" }
+              ],
+              actions: [
+                { head: "焦虑上来时", basis: "保罗在监狱里写：「应当一无挂虑，只要凡事借着祷告、祈求，和感谢，将你们所要的告诉神」（腓立比书 4:6）", act: "花两分钟，把担心的事一件一件出声说出来祷告交托，而不是刷手机压下去。" },
+                { head: "睡不着时", basis: "保罗和西拉半夜在狱中祷告、唱诗赞美神（使徒行传 16:25）", act: "不数羊、不刷新闻；轻声背一遍腓立比书 4:6-7，或唱一首熟悉的诗歌，唱完就躺下睡。" },
+                { head: "开口祷告时", basis: "腓立比书 4:6 说，祷告要带着「感谢」一起说", act: "先说出三件今天已经有的、值得感谢的小事，再提担心的事——顺序不要反。" }
+              ]
+            },
+            weakness: {
+              label: "软弱",
+              scene: "保罗身上有一根刺，他三次求主把这刺挪去，主没有挪去，却对他说了下面这句话。他也坦白，自己常陷在「想做的善做不到」的挣扎里。",
+              sceneRef: "哥林多后书 12:7-9；罗马书 7:19",
+              quotes: [
+                { text: "我的恩典够你用的，因为我的能力是在人的软弱上显得完全。", ref: "哥林多后书 12:9" },
+                { text: "我所愿意的善，我反不做；我所不愿意的恶，我倒去做。", ref: "罗马书 7:19" }
+              ],
+              actions: [
+                { head: "又犯了时", basis: "保罗坦白「我所不愿意的恶，我倒去做」（罗马书 7:19），但他不躲，照样来到神面前", act: "当天就认，不拖、不装没事；再告诉一位能监督你的朋友，请他这周主动问你一次。" },
+                { head: "求了也没改变时", basis: "保罗三次求主挪去那根刺，主只说「我的恩典够你用的」（哥林多后书 12:8-9）", act: "为同一件软弱连续祷告一周，每天一次，记下来；没立刻改变，不等于神没听见。" },
+                { head: "提前防备", basis: "保罗先承认自己的软弱在哪里，才经历「能力在软弱上显得完全」（哥林多后书 12:9）", act: "把最容易跌倒的时间和场景写下来，提前拆掉一个诱因——比如睡前把手机放到另一个房间。" }
+              ]
+            },
+            failure: {
+              label: "失败与重新开始",
+              scene: "保罗最大的过去，是他曾逼迫教会、残害基督徒，他自己说他是罪人中的罪魁。但他没有停在过去里，而是把人生写成一场向着标竿的奔跑。",
+              sceneRef: "腓立比书 3:6；提摩太前书 1:13-15",
+              quotes: [
+                { text: "我只有一件事，就是忘记背后，努力面前的，向着标竿直跑，要得神在基督耶稣里从上面召我来得的奖赏。", ref: "腓立比书 3:13-14" }
+              ],
+              actions: [
+                { head: "搞砸之后", basis: "保罗说「忘记背后，努力面前的，向着标竿直跑」（腓立比书 3:13-14）", act: "不反复复盘自责；把下一步写下来，明天照着做，做完再想后面的。" },
+                { head: "欠了人的", basis: "保罗从逼迫教会的人蒙了怜悯，成为使徒（提摩太前书 1:13-16）", act: "该道歉的今天就道歉，该补的列个清单开始补——重新开始，先从补过开始。" },
+                { head: "没脸见人时", basis: "保罗不隐藏自己的过去，反而当众讲出来（使徒行传 22:4-5；提摩太前书 1:13）", act: "不躲聚会、不躲朋友，照常去、照常坐下；讲不出口时，先只讲给一位信得过的人听。" }
+              ]
+            },
+            love: {
+              label: "爱与冲突",
+              scene: "哥林多教会内部分门别类、彼此争竞，保罗写信劝他们要同心合意。也是在这封信里，他写下了圣经中论爱最著名的一章。",
+              sceneRef: "哥林多前书 1:10-11；13:4",
+              quotes: [
+                { text: "爱是恒久忍耐，又有恩慈；爱是不嫉妒。", ref: "哥林多前书 13:4" }
+              ],
+              actions: [
+                { head: "要吵起来时", basis: "「爱是恒久忍耐，又有恩慈」（哥林多前书 13:4）", act: "先停十秒，不说第一句冲出来的话；只讲事情本身，不翻旧账、不贴标签。" },
+                { head: "对惹到你的人", basis: "保罗劝「要以恩慈相待，存怜悯的心，彼此饶恕，正如神在基督里饶恕了你们一样」（以弗所书 4:32）", act: "今天先对他做一件具体的小好事，不冷处理、不记账。" },
+                { head: "谈分歧时", basis: "「爱是不求自己的益处，不轻易发怒，不计算人的恶」（哥林多前书 13:5）", act: "先把对方的意思复述一遍，确认听懂了，再说自己的；一次谈话只解决一件事。" }
+              ]
+            },
+            contentment: {
+              label: "知足",
+              scene: "保罗写这封信时身在捆锁之中，处境并不宽裕，吃过饱足也挨过饥饿。他说，知足是他「学」会的。",
+              sceneRef: "腓立比书 4:12",
+              quotes: [
+                { text: "我知道怎样处卑贱，也知道怎样处丰富；或饱足，或饥饿；或有余，或缺乏，随事随在，我都得了秘诀。", ref: "腓立比书 4:12" }
+              ],
+              actions: [
+                { head: "想买非必需的东西时", basis: "保罗说「我无论在什么景况都可以知足，这是我已经学会了」（腓立比书 4:11）", act: "先放一天再决定；第二天还觉得真需要，再买，不当场下单。" },
+                { head: "看见别人有、心里发酸时", basis: "保罗「或饱足，或饥饿；或有余，或缺乏」都真实经历过（腓立比书 4:12）", act: "关掉让你比较的那个页面，转而列三样你已经有、却常忽略的东西，为它们感谢一次。" },
+                { head: "有收入进账时", basis: "「敬虔加上知足的心便是大利了……只要有衣有食，就当知足」（提摩太前书 6:6-8）", act: "钱一到手，先固定拿出一小部分分享或奉献，剩下的安心用——大方不等「有钱了」才开始。" }
+              ]
+            },
+            hope: {
+              label: "盼望",
+              scene: "临终之前，保罗在狱中写下给提摩太的最后一封信，回顾自己的一生——打过的仗、跑过的路、守住的道。",
+              sceneRef: "提摩太后书 4:7-8",
+              quotes: [
+                { text: "那美好的仗我已经打过了，当跑的路我已经跑尽了，所信的道我已经守住了。", ref: "提摩太后书 4:7" }
+              ],
+              actions: [
+                { head: "看不到头时", basis: "保罗临终回望，说当跑的路已经跑尽了（提摩太后书 4:7）——路是一段一段跑完的", act: "把这件大事拆成今天能走的一小步，只做这一步，做完就停，不预支明天的愁。" },
+                { head: "想放弃时", basis: "「原来我们不是顾念所见的，乃是顾念所不见的」（哥林多后书 4:18）", act: "把让你绝望的那件「看得见的事」写在左边，右边写下你信的那句应许，贴在每天看得见的地方。" },
+                { head: "日子全乱套时", basis: "保罗在狱中仍保持写信、见人、祷告的节奏（腓立比书 1:12-14；提摩太后书 4:13）", act: "守住一个最小节奏：每天读一小段经文、祷告一分钟、给一个人发条消息，其余先放一放。" }
+              ]
+            },
+            gospel: {
+              label: "福音式的生活",
+              scene: "保罗归主后，整个人生都转了向：他一边亲手织帐篷，养活自己和同工，一边传道、建立教会；就是坐了牢，也在狱中写信教导教会该怎样生活。",
+              sceneRef: "使徒行传 18:3；帖撒罗尼迦前书 2:9；腓立比书 1:13-14",
+              quotes: [
+                { text: "只要你们行事为人与基督的福音相称。", ref: "腓立比书 1:27" },
+                { text: "你们或吃或喝，无论做什么，都要为荣耀神而行。", ref: "哥林多前书 10:31" },
+                { text: "现在活着的不再是我，乃是基督在我里面活着。", ref: "加拉太书 2:20" },
+                { text: "将身体献上，当作活祭，是圣洁的，是神所喜悦的。", ref: "罗马书 12:1" }
+              ],
+              actions: [
+                { head: "工作", basis: "保罗织帐篷自食其力（使徒行传 18:3），又说「无论做什么，都要从心里做，像是给主做的，不是给人做的」（歌罗西书 3:23）", act: "手头最不想干的那件杂活，按给主做的标准做完，不糊弄。" },
+                { head: "花钱", basis: "保罗说「我无论在什么景况都可以知足，这是我已经学会了」（腓立比书 4:11）", act: "想买非必需的东西时，先放一天再决定。" },
+                { head: "起冲突", basis: "保罗劝「要以恩慈相待，存怜悯的心，彼此饶恕，正如神在基督里饶恕了你们一样」（以弗所书 4:32）", act: "对今天惹到你的人，先做一件具体的小好事，不冷处理、不记账。" },
+                { head: "焦虑时", basis: "保罗在监狱里写「应当一无挂虑，只要凡事借着祷告、祈求，和感谢，将你们所要的告诉神」（腓立比书 4:6）", act: "焦虑上来时，花两分钟把担心的事一件一件说出来祷告交托，而不是刷手机压下去。" },
+                { head: "搞砸时", basis: "保罗说「忘记背后，努力面前的」（腓立比书 3:13）", act: "不反复复盘自责，把下一步写下来，明天照着做。" }
+              ],
+              deeper: {
+                text: "再往深一层：福音式生活不只是给原来的生活加上一个基督教的动机，而是生命的源头整个换了。保罗说自己已经与基督同钉十字架——旧人过去了，现在活着的，是基督在他里面活着。行为可以看起来没变，源头已经全然不同。",
+                quotes: [
+                  { text: "我已经与基督同钉十字架，现在活着的不再是我，乃是基督在我里面活着。", ref: "加拉太书 2:20" },
+                  { text: "若有人在基督里，他就是新造的人，旧事已过，都变成新的了。", ref: "哥林多后书 5:17" }
+                ]
+              }
+            },
+            gospel_link: {
+              label: "与福音的连结",
+              scene: "保罗原是法利赛人，靠守律法自义：他自己说，按律法上的义，自己是无可指摘的。归主之后，他却说自己在罪人中是个罪魁，然而蒙了怜悯。他的行善动力就此换了根——从前是为自己挣资格，后来是因已经蒙了怜悯。",
+              sceneRef: "腓立比书 3:4-6；提摩太前书 1:15-16",
+              quotes: [
+                { text: "原来基督的爱激励我们；因我们想，一人既替众人死，众人就都死了；并且他替众人死，是叫那些活着的人不再为自己活，乃为替他们死而复活的主活。", ref: "哥林多后书 5:14-15" },
+                { text: "无论做什么，或说话或行事，都要奉主耶稣的名，借着他感谢父神。", ref: "歌罗西书 3:17" },
+                { text: "你们得救是本乎恩，也因着信；这并不是出于自己，乃是神所赐的；也不是出于行为，免得有人自夸。我们原是他的工作，在基督耶稣里造成的，为要叫我们行善。", ref: "以弗所书 2:8-10" }
+              ],
+              actions: [
+                { head: "做完一件好事后", basis: "保罗说自己「在罪人中是个罪魁，然而我蒙了怜悯」（提摩太前书 1:15-16）——他的动力是已蒙怜悯，不是挣资格", act: "留意心里有没有在记账——「我都付出这么多了」。有记账，动力就还是道德式的；想起这句经文，把账放下。" },
+                { head: "感谢之前", basis: "「无论做什么，或说话或行事，都要奉主耶稣的名，借着他感谢父神」（歌罗西书 3:17）", act: "感谢父母、感谢人之前，先在心里借着基督感谢父神一次——让感恩多一个源头，不只停在对方身上。" },
+                { head: "被问起为什么时", basis: "得救的次序是先「本乎恩……不是出于行为」，然后才是「为要叫我们行善」（以弗所书 2:8-10）", act: "别只说「应该的」：讲出缘由——因为我先白白被接纳了，所以才愿意这样待人。" }
+              ]
+            },
+            imitation: {
+              label: "效法保罗",
+              lead: "先说清限定：保罗说的是「你们要效法我，像我效法基督一样」（哥林多前书 11:1）——效法的不是他的一切人生轨迹：他逼迫过教会、终身未婚、到处奔波，这些都不在内。他自己说「在罪人中我是个罪魁」（提摩太前书 1:15）。所以只效法他身上像基督的部分，就是下面这几方面。",
+              scene: "保罗原是逼迫教会的法利赛人，靠守律法自义：他自己说，按律法上的义，自己是无可指摘的。归主之后，他却说自己在罪人中是个罪魁，然而蒙了怜悯。后来他亲手织帐篷，自食其力地养活自己和同工，就是坐了牢，也在狱中写信教导教会——他叫人效法的，正是这条被恩典扭转过来的人生。",
+              sceneRef: "腓立比书 3:4-6；提摩太前书 1:15-16；使徒行传 18:3；腓立比书 1:13-14",
+              quotes: [
+                { text: "你们或吃或喝，无论做什么，都要为荣耀神而行。无论是犹太人，是希腊人，是神的教会，你们都不要使他跌倒。", ref: "哥林多前书 10:31-32" },
+                { text: "就好像我凡事都叫众人喜欢，不求自己的益处，只求众人的益处，叫他们得救。", ref: "哥林多前书 10:33" },
+                { text: "弟兄们，我不是以为自己已经得着了；我只有一件事，就是忘记背后，努力面前的，向着标竿直跑，要得神在基督耶稣里从上面召我来得的奖赏。", ref: "腓立比书 3:13-14" },
+                { text: "弟兄们，你们要一同效法我，也当留意看那些照我们榜样行的人。", ref: "腓立比书 3:17" },
+                { text: "使我认识基督，晓得他复活的大能，并且晓得和他一同受苦，效法他的死。", ref: "腓立比书 3:10" },
+                { text: "你们自己原知道应当怎样效法我们。因我们在你们中间，未尝不按规矩而行，也未尝白吃人的饭，倒是辛苦劳碌，昼夜做工，免得叫你们一人受累。这并不是因我们没有权柄，乃是要给你们作榜样，叫你们效法我们。", ref: "帖撒罗尼迦后书 3:7-9" },
+                { text: "他必提醒你们，记念我在基督里怎样行事，在各处各教会中怎样教导人。", ref: "哥林多前书 4:17" },
+                { text: "你们在我身上所学习的，所领受的，所听见的，所看见的，这些事你们都要去行，赐平安的神就必与你们同在。", ref: "腓立比书 4:9" }
+              ],
+              actions: [
+                { head: "做决定前", basis: "保罗说「你们或吃或喝，无论做什么，都要为荣耀神而行」（哥林多前书 10:31）", act: "先问一句：这事是为荣耀神，还是为我自己好看？想清楚了再做。" },
+                { head: "与人相处时", basis: "「就好像我凡事都叫众人喜欢，不求自己的益处，只求众人的益处，叫他们得救」（哥林多前书 10:33）", act: "今天在一件小事上让一步：不求自己占便宜，让对方得益处。" },
+                { head: "回头看过去时", basis: "「忘记背后，努力面前的，向着标竿直跑」（腓立比书 3:13-14）；保罗也说要「晓得和他一同受苦」（腓立比书 3:10）——效法他，也包括在苦难里不回头", act: "对过去的成就或失败不再反复翻账：把下一步写下来，向前走。" },
+                { head: "分内的事", basis: "保罗「未尝白吃人的饭，倒是辛苦劳碌，昼夜做工……乃是要给你们作榜样，叫你们效法我们」（帖撒罗尼迦后书 3:7-9）", act: "手头能自己做的事不推给别人、不白占便宜，认真做完。" },
+                { head: "要求别人之前", basis: "保罗说他「在基督里怎样行事，在各处各教会中怎样教导人」（哥林多前书 4:17），又说「你们在我身上所学习的……这些事你们都要去行」（腓立比书 4:9）——他教人的，正是他自己行的", act: "今天要教别人、要求别人的那件事，自己先做到：说的话和做的事，对一遍。" }
+              ]
+            }
+          }
+        },
+
+        peter: {
+          name: "彼得",
+          sub: "使徒 · 渔夫出身",
+          identity: "加利利渔夫，本名西门。耶稣呼召他说「要得人如得鱼一样」；他是十二使徒中说话最冲、也跌倒得最出名的那一个，后来成为耶路撒冷教会的柱石。",
+          scenes: [
+            { text: "在水面上行走，因见风甚大害怕下沉，耶稣伸手拉住他", ref: "马太福音 14:29-31" },
+            { text: "耶稣被抓那夜，他在外院三次不认主，之后出去痛哭", ref: "路加福音 22:61-62" },
+            { text: "复活后，耶稣在海边三次问他「你爱我吗」，把他重新立起来", ref: "约翰福音 21:15-17" },
+            { text: "五旬节那天他站起来讲道，当天三千人信主受洗", ref: "使徒行传 2:41" },
+            { text: "在官府面前受审毫不惧怕——人看出他原是没有学问的小民", ref: "使徒行传 4:13" }
+          ],
+          thoughts: [
+            { text: "将一切的忧虑卸给神，因为他顾念你们", ref: "彼得前书 5:7" },
+            { text: "有火炼的试验临到，不要以为奇怪", ref: "彼得前书 4:12" },
+            { text: "借基督复活，重生了我们，叫我们有活泼的盼望", ref: "彼得前书 1:3" },
+            { text: "神阻挡骄傲的人，赐恩给谦卑的人", ref: "彼得前书 5:5" },
+            { text: "务要谨守、警醒，仇敌如同吼叫的狮子", ref: "彼得前书 5:8" }
+          ],
+          style: "直接、行动派，想到就做、就说；学问不高（使徒行传 4:13 说他「原是没有学问的小民」），但胆量大，话不多而实在。",
+          portrait: [
+            { k: "核心思想一 · 活泼的盼望", text: "他的盼望建立在复活上：「借耶稣基督从死里复活，重生了我们，叫我们有活泼的盼望」（彼得前书 1:3）。盼望对他不是安慰话，是他亲眼见过的事。" },
+            { k: "核心思想二 · 受苦中仍有喜乐", text: "信徒「在百般的试炼中暂时忧愁」，信心被试验，「就比那被火试验仍然能坏的金子更显宝贵」（彼得前书 1:6-7）；所以他说：「有火炼的试验临到你们，不要以为奇怪」（彼得前书 4:12）。" },
+            { k: "核心思想三 · 品行端正就是见证", text: "「你们在外邦人中，应当品行端正」（彼得前书 2:12）；「有人问你们心中盼望的缘由，就要常作准备，以温柔、敬畏的心回答各人」（彼得前书 3:15）——先活出来，再讲出来。" },
+            { k: "论证方式", text: "直接、简短、不绕弯；讲道爱用旧约应验——五旬节那篇讲道，就引用了约珥书与诗篇（使徒行传 2:14-36）。自己的失败经历，他也直说不掩盖。" },
+            { k: "说话风格", text: "行动派、口语化，常称听众「亲爱的弟兄啊」（彼得前书 2:11；4:12）。" },
+            { k: "他不会说的话（边界）", text: "他不会讲保罗式的长篇系统论证；也不会回避受苦、把信仰讲成一帆风顺——他的书信，正是写给正在受苦的人的（彼得前书 4:12）。" }
+          ],
+          examples: [
+            "我跌倒了，神还会用我吗？",
+            "我总是为家里的事忧虑，放不下",
+            "受了委屈、被人误解，心里过不去",
+            "我这个人太骄傲，听不进劝，怎么办？",
+            "总有试探来，我怕自己守不住",
+            "何为福音式的生活？怎么把福音应用到生活方方面面、具体实践？",
+            "我做的事和不信的人有什么区别？好像缺了与福音的连结"
+          ],
+          topics: {
+            failure: {
+              label: "跌倒与恢复",
+              narrative: true,
+              scene: "耶稣被抓那夜，彼得跟到大祭司的院子里。有人三次指认他是跟耶稣一党的，他三次发咒起誓说不认识这个人。鸡立刻叫了，他想起耶稣说过「鸡叫以先，你要三次不认我」，就出去痛哭。",
+              sceneRef: "路加福音 22:54-62",
+              quotes: [
+                { narrative: "复活之后，耶稣在提比哩亚海边向门徒显现。他三次问彼得：「你爱我比这些更深吗？」「你爱我吗？」彼得三次回答「主啊，你知道我爱你」，耶稣三次把「喂养我的羊」的托付重新交给他——三次否认，三次恢复。", ref: "约翰福音 21:15-17" }
+              ],
+              actions: [
+                { head: "刚跌倒时", basis: "彼得三次不认主之后「出去痛哭」（路加福音 22:62）——他没有硬撑，也没有躲起来装没事", act: "先向神认了，该哭就哭；今天之内告诉一位信得过的朋友，不一个人扛。" },
+                { head: "回到日常时", basis: "复活的主三次问彼得「你爱我吗」，每一次都把「喂养我的羊」重新交给他（约翰福音 21:15-17）", act: "回到你该尽的本分上：照顾家人、做好手头的工作、照常去聚会——恢复，是从做回小事开始的。" },
+                { head: "怕人议论时", basis: "跌倒过的彼得，五旬节站起来对众人讲道，当天三千人信主（使徒行传 2:14、41）", act: "不要因为怕人知道就退出；下次聚会照常出席，有人问起，简单说实话，不遮掩。" }
+              ]
+            },
+            anxiety: {
+              label: "忧虑",
+              scene: "彼得写这封信，是给散居各地、正受逼迫的信徒的。他自己一生多经忧患，信的结尾，他把忧虑的出路讲得很直白。",
+              sceneRef: "彼得前书 5:7",
+              quotes: [
+                { text: "你们要将一切的忧虑卸给神，因为他顾念你们。", ref: "彼得前书 5:7" }
+              ],
+              actions: [
+                { head: "忧虑上来时", basis: "彼得说「你们要将一切的忧虑卸给神，因为他顾念你们」（彼得前书 5:7）", act: "出声祷告，把忧虑一件一件「卸」出去：说完一件停一下，全部说完，再起身做事。" },
+                { head: "为家里人担心时", basis: "彼得自己也是有家室的人（马太福音 8:14），他讲的不是不挂念，是把挂念卸给神", act: "先做眼前能做的那一件——打个电话、跑一趟、把东西买好；剩下的交托，不在脑子里反复演最坏的结果。" },
+                { head: "睡前放不下时", basis: "彼得劝人「自卑，服在神大能的手下」（彼得前书 5:6）", act: "把明天最担心的事写在纸上，合上本子放在桌上——表示交出去了，不把它们带上床。" }
+              ]
+            },
+            suffering: {
+              label: "苦难",
+              scene: "彼得写信的对象是正在为信仰受苦、被火炼一般的试验熬炼的信徒；他自己的后半生，也多半在逼迫和监牢中度过。",
+              sceneRef: "彼得前书 4:12",
+              quotes: [
+                { text: "亲爱的弟兄啊，有火炼的试验临到你们，不要以为奇怪（似乎是遭遇非常的事）。", ref: "彼得前书 4:12" }
+              ],
+              actions: [
+                { head: "受委屈时", basis: "彼得说火炼的试验临到「不要以为奇怪」（彼得前书 4:12）——受苦，不证明是你做错了", act: "先停一句，不急着自证清白；能平静澄清就澄清一次，澄清不了，不翻旧账、不背后报复。" },
+                { head: "被冤枉时", basis: "「倘若人为叫良心对得住神，就忍受冤屈的苦楚，这是可喜爱的」（彼得前书 2:19）", act: "把事情经过简单写下来留底，该走的程序照走；心里的公道交给神，不私下使手段。" },
+                { head: "苦日子拖得长时", basis: "「那照神旨意受苦的人要一心为善，将自己灵魂交与那信实的造化之主」（彼得前书 4:19）", act: "保持一个行善的小节奏：给家人做顿饭、帮同事顶个班——受苦，不等于生活停摆。" }
+              ]
+            },
+            humility: {
+              label: "谦卑",
+              scene: "年轻时的彼得说话总是冲在最前面，连耶稣预言受苦，他都开口劝阻。吃过许多亏之后，晚年的他写信反复劝人谦卑。",
+              sceneRef: "马太福音 16:22；彼得前书 5:5-6",
+              quotes: [
+                { text: "神阻挡骄傲的人，赐恩给谦卑的人。所以，你们要自卑，服在神大能的手下，到了时候他必叫你们升高。", ref: "彼得前书 5:5-6" }
+              ],
+              actions: [
+                { head: "被纠正时", basis: "彼得年轻时抢着劝阻耶稣，吃过大亏（马太福音 16:22）；晚年他说「神阻挡骄傲的人，赐恩给谦卑的人」（彼得前书 5:5）", act: "先说一句「你说得对，我改」，回去再慢慢想，不当场辩解。" },
+                { head: "想抢话时", basis: "彼得在山上见耶稣变像，抢着开口，福音书说他「不知道所说的是什么」（路加福音 9:33）", act: "开会、聊天时听别人说完，数到三再开口；今天至少有一次，把说话的机会让给别人。" },
+                { head: "服不下时", basis: "「你们要自卑，服在神大能的手下，到了时候他必叫你们升高」（彼得前书 5:6）", act: "主动向一位长辈或前辈请教一件具体小事，并照他说的做一次，不挑着听。" }
+              ]
+            },
+            hope: {
+              label: "盼望",
+              scene: "彼得是复活的亲历者：他跑进过空了的坟墓，也在海边与复活的主一同吃过饭。所以他讲盼望，讲的不是道理，是他见过的事。",
+              sceneRef: "路加福音 24:12；约翰福音 21:13",
+              quotes: [
+                { text: "他曾照自己的大怜悯，借耶稣基督从死里复活，重生了我们，叫我们有活泼的盼望。", ref: "彼得前书 1:3" }
+              ],
+              actions: [
+                { head: "觉得没指望时", basis: "彼得亲眼见过空了的坟墓（路加福音 24:12），所以他说这盼望是「活泼的」（彼得前书 1:3）", act: "把你盼望的那件具体事说出口——对家人或朋友讲一次，不闷在心里自己消化。" },
+                { head: "心乱时", basis: "彼得劝人「约束你们的心，谨慎自守，专心盼望」（彼得前书 1:13）", act: "今天少刷让你更绝望的消息；把注意力收回到眼前能做完的一件小事上，做完再说。" },
+                { head: "想讲清楚时", basis: "「有人问你们心中盼望的缘由，就要常作准备」（彼得前书 3:15）", act: "用一句话把你盼望的缘由写下来，存进手机备忘录；低落时拿出来看，也随时能讲给人听。" }
+              ]
+            },
+            alert: {
+              label: "警醒与试探",
+              scene: "客西马尼园里，耶稣叫门徒警醒祷告，免得入了迷惑，彼得和同伴却睡着了。就在那一夜，他跌倒了——三次不认主。",
+              sceneRef: "马太福音 26:40-41",
+              quotes: [
+                { text: "务要谨守，警醒。因为你们的仇敌魔鬼，如同吼叫的狮子，遍地游行，寻找可吞吃的人。", ref: "彼得前书 5:8" }
+              ],
+              actions: [
+                { head: "试探最强的时段", basis: "客西马尼园里，耶稣说「总要警醒祷告，免得入了迷惑」，彼得却睡着了，当夜就跌倒（马太福音 26:40-41）", act: "提前拆雷：最软弱的时段（比如深夜独处）不一个人刷手机——早点睡，或约人通个电话。" },
+                { head: "给自己设边界", basis: "「务要谨守，警醒。因为你们的仇敌魔鬼，如同吼叫的狮子」（彼得前书 5:8）", act: "今天就立一条硬边界并执行：不带手机进卧室，或删掉那个总让你跌倒的入口，不等「下次注意」。" },
+                { head: "累到极限时", basis: "彼得跌倒那晚，耶稣说「你们心灵固然愿意，肉体却软弱了」（马太福音 26:41）", act: "先去睡觉；不在极度疲惫时做重大决定、不跟人争论对错，睡醒再处理。" }
+              ]
+            },
+            gospel: {
+              label: "福音式的生活",
+              scene: "彼得从一个加利利渔夫，到站在不信的人群中公开作见证。官府查问他、禁止他再讲论耶稣，他坐牢也不改口，回答说：「我们所看见所听见的，不能不说。」",
+              sceneRef: "使徒行传 4:18-20",
+              quotes: [
+                { text: "你们在外邦人中，应当品行端正。", ref: "彼得前书 2:12" },
+                { text: "只要心里尊主基督为圣。有人问你们心中盼望的缘由，就要常作准备，以温柔、敬畏的心回答各人。", ref: "彼得前书 3:15" }
+              ],
+              actions: [
+                { head: "在不信的人中间", basis: "彼得说「你们在外邦人中，应当品行端正」（彼得前书 2:12）", act: "今天把答应同事或邻居的一件小事按时做到：说到做到、不夸大、不拖——品行先于话语。" },
+                { head: "有人问起时", basis: "「有人问你们心中盼望的缘由，就要常作准备，以温柔、敬畏的心回答各人」（彼得前书 3:15）", act: "不讲大道理，用一分钟讲一件神在你身上的具体小事；对方不接受，就不争辩。" },
+                { head: "受了气时", basis: "「不以恶报恶，以辱骂还辱骂，倒要祝福」（彼得前书 3:9）", act: "不回怼、不冷战；当天为对方祷告一句，或做一件对他有益的小事。" },
+                { head: "回到家里", basis: "彼得在官府面前说「我们所看见所听见的，不能不说」（使徒行传 4:20）", act: "晚饭桌上主动讲一件今天感恩的事——信仰先在家里看得见，再谈外面。" }
+              ],
+              deeper: {
+                text: "再往深一层：次序不能反。不是先把生活过好、神才肯接纳，而是先有重生，后有生活——盼望和活法，都是从这个新生命里长出来的。",
+                quotes: [
+                  { text: "他曾照自己的大怜悯，借耶稣基督从死里复活，重生了我们，叫我们有活泼的盼望。", ref: "彼得前书 1:3" }
+                ]
+              }
+            },
+            gospel_link: {
+              label: "与福音的连结",
+              scene: "彼得三次不认主，跌到谷底：鸡叫的时候，他想起主的话，就出去痛哭。但复活的主在海边三次问他「你爱我吗」，把「牧养我的羊」重新托付给他。彼得的见证从来不是「我做得多好」，而是「我搞砸了，仍被接回来」。",
+              sceneRef: "路加福音 22:61-62；约翰福音 21:15-17",
+              quotes: [
+                { text: "只要心里尊主基督为圣。有人问你们心中盼望的缘由，就要常作准备，以温柔、敬畏的心回答各人。", ref: "彼得前书 3:15" },
+                { text: "惟有你们是被拣选的族类，是有君尊的祭司，是圣洁的国度，是属神的子民，要叫你们宣扬那召你们出黑暗入奇妙光明者的美德。", ref: "彼得前书 2:9" }
+              ],
+              actions: [
+                { head: "失败搞砸时", basis: "彼得三次不认主，却被复活的主三次恢复、重新托付（约翰福音 21:15-17）", act: "不掩盖、不躲藏：先向神认，再向受影响的人承认一句。这是与道德式生活最明显的区别——不靠维护形象，靠被恢复。" },
+                { head: "回答别人时", basis: "「有人问你们心中盼望的缘由，就要常作准备，以温柔、敬畏的心回答各人」（彼得前书 3:15）", act: "语气温柔、敬畏，不居高临下；不争输赢，把盼望的缘由讲清楚就停。" },
+                { head: "讲自己的事时", basis: "彼得的存在，是为要「宣扬那召你们出黑暗入奇妙光明者的美德」（彼得前书 2:9）", act: "别只讲道理：把你被接回来的真实经历讲出来——哪里搞砸过，又怎样被拉回来一次。" }
+              ]
+            }
+          }
+        },
+
+        john: {
+          name: "约翰",
+          sub: "使徒 · 主所爱的门徒",
+          identity: "使徒，耶稣所爱的门徒。十字架下，耶稣把母亲马利亚托付给他照顾。晚年为见证被流放到拔摩海岛，在那里写下启示录。他著有约翰福音、约翰一二三书和启示录。",
+          scenes: [
+            { text: "十字架下，耶稣把母亲托付给他，他接马利亚到自己家里", ref: "约翰福音 19:26-27" },
+            { text: "晚年为神的道被流放到拔摩海岛，独自在岛上得着异象", ref: "启示录 1:9" },
+            { text: "在异象中看见新天新地：神要擦去一切的眼泪", ref: "启示录 21:1-4" },
+            { text: "写信给教会，反复讲爱、光与真理，要信的人知道自己有永生", ref: "约翰一书 5:13" }
+          ],
+          thoughts: [
+            { text: "没有爱心的，就不认识神，因为神就是爱", ref: "约翰一书 4:8" },
+            { text: "爱里没有惧怕，爱既完全，就把惧怕除去", ref: "约翰一书 4:18" },
+            { text: "我们若认自己的罪，神必要赦免我们的罪", ref: "约翰一书 1:9" },
+            { text: "我们爱，因为神先爱我们", ref: "约翰一书 4:19" },
+            { text: "神要擦去他们一切的眼泪，不再有死亡", ref: "启示录 21:4" }
+          ],
+          style: "重意象，不爱讲大道理，反复讲爱、光、真理这几个词；句子简单，却一句比一句深。",
+          portrait: [
+            { k: "核心思想一 · 神就是爱，爱先于人", text: "「没有爱心的，就不认识神，因为神就是爱」（约翰一书 4:8）；「我们爱，因为神先爱我们」（约翰一书 4:19）。爱的源头永远在神那一边，人的爱是回应。" },
+            { k: "核心思想二 · 光与暗、真理与谎言分明", text: "「神就是光，在他毫无黑暗」（约翰一书 1:5）；他提醒人要试验那些灵：「凡灵认耶稣基督是成了肉身来的，就是出于神的」（约翰一书 4:1-2）。在他这里，界限从不含糊。" },
+            { k: "核心思想三 · 住在主里面、彼此相爱", text: "「人若说他住在主里面，就该自己照主所行的去行」（约翰一书 2:6）；「我们相爱，不要只在言语和舌头上，总要在行为和诚实上」（约翰一书 3:18）。" },
+            { k: "论证方式", text: "短句、反复、用意象（光与暗、爱与恨、生与死）讲最深的道理，从不作长篇推理。要分清：约翰福音是他记录耶稣的言行，约翰书信才是他自己的教导，引用时出处要分开标。" },
+            { k: "说话风格", text: "温柔，但界限分明，爱与真理从不互相妥协：「若有人到你们那里，不是传这教训，不要接他到家里」（约翰二书 1:10）。" },
+            { k: "他不会说的话（边界）", text: "他不会用保罗式的长篇论证；也不会把爱讲成无原则的包容——在他那里，爱与真理始终是并行的（约翰二书 1:1-3）。" }
+          ],
+          examples: [
+            "我很害怕未来，心里总是不安",
+            "心里有内疚，总是放不下，怎么办？",
+            "一个人撑着，觉得很孤单",
+            "我不确定自己是不是真的得救了",
+            "我知道要爱人，可就是爱不出来",
+            "何为福音式的生活？怎么把福音应用到生活方方面面、具体实践？",
+            "我做的事和不信的人有什么区别？好像缺了与福音的连结"
+          ],
+          topics: {
+            fear: {
+              label: "惧怕",
+              scene: "晚年的约翰写信给教会，用了大量篇幅讲「爱」。论到惧怕，他给出的不是壮胆的话，而是把惧怕和爱放在一起讲。",
+              sceneRef: "约翰一书 4:18",
+              quotes: [
+                { text: "爱里没有惧怕；爱既完全，就把惧怕除去。因为惧怕里含着刑罚，惧怕的人在爱里未得完全。", ref: "约翰一书 4:18" }
+              ],
+              actions: [
+                { head: "害怕上来时", basis: "约翰说「爱里没有惧怕；爱既完全，就把惧怕除去」（约翰一书 4:18）", act: "不硬壮胆：先安静一分钟，读一遍约翰一书 4:18，再把怕的那件事出声祷告出来。" },
+                { head: "怕被否定时", basis: "约翰指出「惧怕里含着刑罚」（约翰一书 4:18）——很多惧怕，是怕受罚、怕被弃绝", act: "把「我到底怕什么」写下来，一条一条看：多半没有想象中那么可怕，剩下的交给神。" },
+                { head: "夜里不安时", basis: "约翰在流放的海岛上，仍在主日敬拜、领受异象（启示录 1:9-10）", act: "不刷灾难新闻入睡；改读启示录 21 章，让「不再有死亡」那段话陪你入睡。" }
+              ]
+            },
+            love: {
+              label: "爱",
+              scene: "约翰一生反复讲爱。他讲的次序很清楚：不是人先爱神，是神先爱人；人的爱，是从被爱里生出来的。",
+              sceneRef: "约翰一书 4:8、19",
+              quotes: [
+                { text: "我们爱，因为神先爱我们。", ref: "约翰一书 4:19" },
+                { text: "没有爱心的，就不认识神，因为神就是爱。", ref: "约翰一书 4:8" }
+              ],
+              actions: [
+                { head: "爱不出来时", basis: "「我们爱，因为神先爱我们」（约翰一书 4:19）", act: "先停下，安静十分钟，数三件神已经给你的恩典；先被爱充满，再去面对那个人。" },
+                { head: "对家人", basis: "「我们相爱，不要只在言语和舌头上，总要在行为和诚实上」（约翰一书 3:18）", act: "今天不说漂亮话，直接做一件他真正需要的小事：接孩子、洗碗、倒杯水，做了不表功。" },
+                { head: "心里正烦某个人时", basis: "「人若说『我爱神』，却恨他的弟兄，就是说谎话的」（约翰一书 4:20）", act: "不等感觉变好：今天主动跟他打个招呼，或发一条正常的消息，先把关系挪动一度。" }
+              ]
+            },
+            confession: {
+              label: "认罪与内疚",
+              scene: "约翰在书信一开头就讲：人若说自己无罪，就是自欺；但认罪的路，他同时讲明了。",
+              sceneRef: "约翰一书 1:8-9",
+              quotes: [
+                { text: "我们若认自己的罪，神是信实的，是公义的，必要赦免我们的罪，洗净我们一切的不义。", ref: "约翰一书 1:9" }
+              ],
+              actions: [
+                { head: "内疚时", basis: "「我们若认自己的罪，神是信实的，是公义的，必要赦免我们的罪」（约翰一书 1:9）", act: "今天就认：向神认，也向被你伤到的人认；不拖到明天，不等心情平复了再说。" },
+                { head: "认了还自责时", basis: "约翰说神要「洗净我们一切的不义」（约翰一书 1:9）——洗净了，就是洗净了", act: "把这件事写在纸上，划掉，收起来；下次又想翻出来自责，就提醒自己：这件事已经处理过了。" },
+                { head: "又犯了时", basis: "「若有人犯罪，在父那里我们有一位中保，就是那义者耶稣基督」（约翰一书 2:1）", act: "第一时间祷告，不先躲三天；中保随时都在，认罪的路随时都开着。" }
+              ]
+            },
+            hope: {
+              label: "盼望与将来",
+              scene: "约翰晚年为见证被流放到拔摩海岛上，独自一人。就是在流放中，他得着异象，看见了新天新地——下面这句话，是他在异象中听见的。",
+              sceneRef: "启示录 1:9；21:1-4",
+              quotes: [
+                { text: "神要擦去他们一切的眼泪；不再有死亡，也不再有悲哀、哭号、疼痛，因为以前的事都过去了。", ref: "启示录 21:4" }
+              ],
+              actions: [
+                { head: "想哭的日子", basis: "约翰在异象中听见：「神要擦去他们一切的眼泪」（启示录 21:4）", act: "允许自己哭，但睡前读一遍启示录 21:1-4，提醒自己：眼泪有期限，以前的事都要过去。" },
+                { head: "对眼下这摊子绝望时", basis: "坐宝座的说：「看哪，我将一切都更新了」（启示录 21:5）", act: "动手把家里一件小东西修好、收拾好——用手做一次「更新」，提醒自己结局不是熬过去，是全然更新。" },
+                { head: "在难处中惦记人时", basis: "流放中的约翰还写信给众教会，惦记远方的人（启示录 1:4、9）", act: "给一位朋友发条问候消息，讲讲你真实的近况，也问问他的——盼望，是靠人传人的。" }
+              ]
+            },
+            assurance: {
+              label: "确据",
+              scene: "约翰写《约翰一书》，到结尾特意点明写这封信的目的——就是要让信的人心里有确据，不必靠感觉猜。",
+              sceneRef: "约翰一书 5:13",
+              quotes: [
+                { text: "我将这些话写给你们信奉神儿子之名的人，要叫你们知道自己有永生。", ref: "约翰一书 5:13" }
+              ],
+              actions: [
+                { head: "怀疑时", basis: "约翰说他写信的目的，是「要叫你们知道自己有永生」（约翰一书 5:13）", act: "不靠感觉判断：打开约翰一书 5:11-13 慢慢读一遍，把「知道」两个字圈出来。" },
+                { head: "想验证时", basis: "「我们若遵守他的诫命，就晓得是认识他」（约翰一书 2:3）", act: "今天认真做一件主吩咐的小事——饶恕一个人，或帮一个人一把；确据，常在顺服里长出来。" },
+                { head: "心里没底时", basis: "约翰这封信，本就是写给心里没底的人的（约翰一书 5:13）", act: "把怀疑原样祷告出来，不装没事；然后照常去聚会、照常读经，不等「感觉对了」再开始。" }
+              ]
+            },
+            loneliness: {
+              label: "孤单",
+              narrative: true,
+              scene: "十字架下，门徒大多散了，约翰在场。耶稣把母亲马利亚托付给他，他从那时起接她到自己家里住。到了晚年，他又为见证被放逐到拔摩海岛，独自在岛上。",
+              sceneRef: "约翰福音 19:26-27；启示录 1:9",
+              quotes: [
+                { text: "我—约翰就是你们的弟兄，和你们在耶稣的患难、国度、忍耐里一同有分。", ref: "启示录 1:9" }
+              ],
+              actions: [
+                { head: "一个人的晚上", basis: "约翰把马利亚接「到自己家里」（约翰福音 19:27）——他的家，是向人敞开的", act: "不一个人闷着：邀请一位朋友或家人来吃顿简单的饭，菜可以简单，人要在。" },
+                { head: "想跟人说说时", basis: "流放中的约翰自称「你们的弟兄」，说和远方的人「在耶稣的患难、国度、忍耐里一同有分」（启示录 1:9）", act: "给远方一位朋友发条长消息，讲讲你真实的处境；不报喜不报忧，也问问他怎么样。" },
+                { head: "身边有人遭难时", basis: "十字架下众人散去，约翰在场——他做的事，就是陪着（约翰福音 19:26-27）", act: "不讲大道理，去陪着坐一会儿：陪家人、陪朋友，在场本身就是帮助。" }
+              ]
+            },
+            gospel: {
+              label: "福音式的生活",
+              scene: "年轻时的约翰脾气火爆，和哥哥雅各并称「雷子」，曾想求耶稣降火烧掉一个不接待他们的撒马利亚村庄。到了晚年，他反复讲的只剩一件事——彼此相爱，被后人称为爱的使徒。",
+              sceneRef: "马可福音 3:17；路加福音 9:54",
+              quotes: [
+                { text: "人若说他住在主里面，就该自己照主所行的去行。", ref: "约翰一书 2:6" },
+                { text: "我们相爱，不要只在言语和舌头上，总要在行为和诚实上。", ref: "约翰一书 3:18" }
+              ],
+              actions: [
+                { head: "做决定时", basis: "「人若说他住在主里面，就该自己照主所行的去行」（约翰一书 2:6）", act: "今天遇到一个决定，先问一句：耶稣会怎么做？选更像他的那个，哪怕慢一点、吃点亏。" },
+                { head: "惦记一个人时", basis: "「我们相爱，不要只在言语和舌头上，总要在行为和诚实上」（约翰一书 3:18）", act: "把「应该关心他」换成一个动作：今天就打电话，或去探望那位你想了很久的人。" },
+                { head: "脾气上来时", basis: "约翰年轻时是「雷子」，想求火烧掉不接待他们的村庄（马可福音 3:17；路加福音 9:54）；晚年反复讲的，却是彼此相爱", act: "想发火时先停十秒，想想对方也是神先爱的人，再开口；火已经发了，当天就道歉。" },
+                { head: "说话时", basis: "约翰讲爱要在「诚实上」（约翰一书 3:18）", act: "今天不夸大、不说客套式的谎话：答应的事做到，做不到提前明说。" }
+              ],
+              deeper: {
+                text: "再往深一层：爱的次序永远是神在先。不是我们先活出像样的生活，神才爱我们；是神先爱了我们，还差他的儿子为我们的罪作了挽回祭。人后来活出的一切爱，都是对这份先来的爱的回应。",
+                quotes: [
+                  { text: "不是我们爱神，乃是神爱我们，差他的儿子为我们的罪作了挽回祭，这就是爱了。", ref: "约翰一书 4:10" }
+                ]
+              }
+            },
+            gospel_link: {
+              label: "与福音的连结",
+              scene: "年轻时的约翰和哥哥雅各并称「雷子」，曾想求耶稣降火烧掉一个不接待他们的撒马利亚村庄。晚年的他被称为爱的使徒，书信里反复讲的只有彼此相爱。他这个人的改变本身，就是福音在他身上接上的连结。",
+              sceneRef: "马可福音 3:17；路加福音 9:54",
+              quotes: [
+                { text: "我们爱，因为神先爱我们。", ref: "约翰一书 4:19" },
+                { text: "我们若在光明中行，如同神在光明中，就彼此相交，他儿子耶稣的血也洗净我们一切的罪。我们若认自己的罪，神是信实的，是公义的，必要赦免我们的罪，洗净我们一切的不义。", ref: "约翰一书 1:7、9" }
+              ],
+              actions: [
+                { head: "对人冷淡或发火之后", basis: "「我们爱，因为神先爱我们」（约翰一书 4:19）——爱是回应，不是从自己里面硬挤出来的", act: "先别急着回去对人：安静一会儿，回到「神先爱了我」这件事上，心定了，再回去面对那个人。" },
+                { head: "心里有罪疚感时", basis: "「我们若认自己的罪，神是信实的，是公义的，必要赦免我们的罪」（约翰一书 1:9）", act: "第一个动作是来到光中认罪：向神认，该向人认的也认；不是自责一整天，也不是装没事。" },
+                { head: "想着要爱一个人时", basis: "「我们相爱，不要只在言语和舌头上，总要在行为和诚实上」（约翰一书 3:18）", act: "把爱落到一件具体行为上：今天就打个电话、做一件小事，不停在心里想想而已。" }
+              ]
+            }
+          }
+        }
+      };
+
+      /* ============ 主题关键词（按顺序匹配，先命中先算） ============ */
+      var TOPIC_KEYS = [
+        { id: "gospel_link", words: ["连结", "连接", "缺什么", "区别"] },
+        { id: "imitation", words: ["效法", "榜样", "学保罗", "像保罗", "效法我"] },
+        { id: "confession", words: ["认罪", "悔改", "内疚", "自责", "罪疚", "犯了罪", "对不起神"] },
+        { id: "failure",    words: ["失败", "跌倒", "搞砸", "犯错", "犯过大错", "重新开始", "没脸", "还会用我", "不配"] },
+        { id: "weakness",   words: ["软弱", "做不到", "控制不住", "戒不掉", "改不了", "没毅力", "瘾"] },
+        { id: "anxiety",    words: ["焦虑", "忧虑", "担心", "挂虑", "睡不着", "失眠", "压力", "放不下", "心慌"] },
+        { id: "gospel",     words: ["福音", "行事为人", "活出", "实践", "应用", "日常", "生活"] },
+        { id: "fear",       words: ["恐惧", "害怕", "惧怕", "不安", "胆怯"] },
+        { id: "suffering",  words: ["苦难", "受苦", "难受", "患难", "委屈", "误解", "熬不下去", "病", "痛", "逼迫", "不公平", "冤枉"] },
+        { id: "hope",       words: ["盼望", "绝望", "看不到头", "没希望", "没有指望", "将来", "未来", "撑下去", "活下去"] },
+        { id: "contentment",words: ["知足", "钱", "不够", "缺钱", "穷", "收入", "买不起", "富有"] },
+        { id: "humility",   words: ["谦卑", "骄傲", "听不进", "自大"] },
+        { id: "loneliness", words: ["孤单", "孤独", "一个人", "没人懂", "没人陪", "寂寞"] },
+        { id: "love",       words: ["爱", "人际关系", "冲突", "吵架", "关系", "家人", "父母", "孩子", "朋友", "同事", "婚姻", "相处"] },
+        { id: "alert",      words: ["试探", "诱惑", "警醒", "守不住", "魔鬼"] },
+        { id: "assurance",  words: ["怀疑", "不确定", "得救", "永生", "确据", "真的信"] },
+        { id: "work",       words: ["工作", "职场", "上班", "加班", "老板", "失业", "辞职"] }
+      ];
+
+      var GOSPEL_DEF = "福音式的生活：一个已经白白被神接纳的人（以弗所书 2:8-9），把这份恩典活进日常每个关系里的生活。它和一般好人的生活，区别不在行为，在三处：动力是感恩，不是记账；失败时第一反应是认罪、被恢复，不是自责或掩盖；对人柔和，因为记起自己也是被饶恕的人——「主怎样饶恕了你们，你们也要怎样饶恕人」（歌罗西书 3:13）。";
+
+      /* ============ 思想发挥（保守版 · 预置固定文本，非 AI 生成） ============ */
+      /* 规则：只解释本主题已有经文的背景、串联该人物已有主题、作温和的生活对照；
+         不引入本主题之外的新经文，不编新教义，不下断言式结论。 */
+      var THOUGHT = {
+        paul: {
+          suffering: "把保罗列患难清单和他讲盼望的两处放在一起看，会发现他谈苦难时重点不在解释苦难从哪里来，而在苦难里人被怎样塑造。他并不轻看痛苦的真实，只是认为痛苦不会白白过去。落到日常，可以先承认难受是真的，再留意这段时间让自己多学到的一点忍耐，而不是只盯着什么时候结束。",
+          anxiety: "这段话写于监狱，背景是保罗自己也身处不确定之中，所以这不是站在安稳处劝人放松。他把祷告、祈求和感谢放在同一句里，说明感谢不是等事情解决了才有，而是和交托同时发生的。生活里对照来看，担心的事还没有结果之前，也可以先数算已经领受的，顺序本身就是一种操练。",
+          weakness: "保罗对软弱的态度有一个很克制的地方：他求过，也接受了没有被挪去的结果，没有把「还没改变」解释成神不在意。把他坦白挣扎和讲恩典够用放在一起，重点是人不必先变强才来到神面前。日常中遇到反复的软弱，与其自责或掩盖，更接近他做法的是诚实承认，并为同一件事持续祷告、观察。",
+          failure: "保罗讲重新开始时，很少停留在安慰感受上，更多是讲方向：过去不否认，但不再由过去决定下一步。他自己的过去比许多人的失败更重，所以这番话不是轻飘的鼓励。温和地对照到生活里，就是补过和向前可以同时进行——该道歉的道歉，该走的下一步照常走，不必等心情完全恢复才开始。",
+          love: "保罗论爱的那一章，背景是教会内部的纷争，所以他讲的爱首先不是浪漫感受，而是相处中的忍耐与不计较。把「恒久忍耐」放在冲突的场景里理解，会更贴近他写这封信的用意。今天与人相处时出现摩擦，先分清是在讲事情还是在算旧账，往往就是这段教导最实际的对照。",
+          contentment: "保罗说知足是「学会」和「得秘诀」的，用词本身说明这不是天生性格，而是在有余和缺乏都经历过之后慢慢形成的。他也没有把缺乏美化，只是说在两种处境里都可以站立。放到花钱和比较的心态上看，重点不是压抑需要，而是让满足感不完全由外在条件决定，这需要时间练习，不是一次想通就完成。",
+          hope: "保罗晚年的盼望带着回顾一生的分量：他用「打仗」「跑路」这样的说法，把人生看成有终点的历程，而不是无尽的消耗。他顾念所不见的，并不是逃避现实，而是给眼前的难处一个更长的视角。日子看不到头时，把大事拆成今天的一小步，与他这种一段一段跑完的说法是相合的。",
+          gospel: "把保罗在织帐篷、坐牢写信和教导日常生活的几处记载连起来看，福音对他从来不是与日常分开的一块，而是同一个人在不同场景里的同一套动机。他讲「为荣耀神而行」时举的例子恰恰是吃喝这样的小事，说明他关心的正是普通生活。温和地对照，今天的工作、消费和待人方式若慢慢与所信的一致，这种一致性本身就是他所讲的相称。",
+          gospel_link: "保罗谈动力的次序很值得留意：他总是先讲神已经做了什么，然后才讲人当如何行，很少反过来。这个次序若放到感恩、行善这些事上，区别不在于多做一件好事，而在于做之前心里先想起自己是蒙怜悯的人。这样的理解可以帮助分辨：若做完好事心里在记账或期待被看见，可能动力还停在靠自己挣取认可的那一层。",
+          imitation: "理解「效法保罗」时，把几处经文的上下文连起来看很重要：他每次说效法，紧接着讲的都是具体的待人处事，而不是他的身份或经历本身。他也没有回避自己的过去，效法的范围因此始终被「像我效法基督一样」限定着。落到生活里，更稳妥的学法是挑其中一条——比如言行一致——先在一件小事上照着做，而不是试图复制他整个人生。"
+        },
+        peter: {
+          failure: "彼得恢复的过程有一个细节值得留意：复活的主没有当众重提他的失败，而是用三次提问和重新托付来恢复他，次数正与他否认的次数对应。这说明在彼得的经历里，跌倒之后的处理不是遮掩，而是被主亲自接回本分。温和地对照到今天，就是失败之后先回到该尽的小责任上，恢复往往是在做回小事的过程中慢慢发生的。",
+          anxiety: "彼得写忧虑时用的是「卸」这个动作，画面感很强：像是把重担从肩上放下来，而不是把担心的事假装不存在。他写信的对象本身也在受苦，所以这句话不是对安稳之人的劝勉。日常里为家人担忧时，先做眼前能做的一件，再把做不到的部分交托，这个分工与他这句话的方向是一致的。",
+          suffering: "彼得谈受苦时先做了一个澄清：受苦临到不要以为奇怪。这句话的背景是读者正经历火炼般的试验，他先纠正的是「受苦就证明我做错了」这种想法。他后面讲忍受冤屈，重点也不在忍气吞声，而在良心对得住神。放到被误解的处境里，先平静澄清一次、该走的程序照走，剩下的不私下报复，是与他教导相合的处理方式。",
+          humility: "彼得晚年反复讲谦卑，与他年轻时抢话、抢先表态的经历放在一起看，分量不一样：这是吃过亏之后的话。他把骄傲的对面放在「神阻挡、神赐恩」的框架里讲，说明谦卑在他看来不只是脾气好，而是与神的关系问题。生活里被纠正时先听完、先认错，再慢慢消化，与他后来的教导方向是一致的，不必当成性格上的退让。",
+          hope: "彼得讲盼望时反复强调这是他亲眼见过的事——空坟墓、海边与复活之主吃饭，所以他用「活泼的」来形容，而不是一个抽象概念。把这一点和他劝人预备回答盼望缘由放在一起，他的盼望是既亲历、又能说出来的。日子灰暗时，能把自己盼望的那件具体事说出口，本身就是把盼望从心里取出来用的过程。",
+          alert: "彼得劝人警醒，背景是他自己在客西马尼睡着、当夜跌倒的经历，所以这不是对别人的苛责，而是过来人的提醒。他把警醒和疲惫的状态连在一起讲：心灵愿意、肉体软弱，是他亲身验证过的。落到日常，提前为最软弱的时段设边界、先保证睡眠，比事后靠意志力硬撑，更贴近他这段经历给人的教训。",
+          gospel: "彼得讲福音式生活时，次序是先品行、后言语：先在不信的人中间活得端正，被问起时再温柔地讲盼望的缘由。他自己在官府面前的见证也是如此——先是所看见所听见的不能不说，底气来自亲历，而不是辩论技巧。温和地对照，今天在家人和同事面前先把答应的小事做到，再谈信仰，顺序与他所讲的是一致的。",
+          gospel_link: "彼得谈连结的角度很个人：他的见证核心不是自己做得多好，而是跌到谷底之后被接回来。所以他讲回答盼望缘由时，语气要求是温柔、敬畏，而不是居高临下。把这一点放到生活里，当人问起你为什么这样待人时，能讲出自己被恢复的真实经历，往往比讲一套道理更接近彼得所说的见证。"
+        },
+        john: {
+          fear: "约翰处理惧怕的方式与一般壮胆的话不同：他不直接叫人勇敢，而是把惧怕和爱放在一起，指出惧怕里常含着怕受罚、怕被弃绝的成分。顺着他这个思路，先分清自己到底在怕什么，比硬给自己打气更接近他写这段话的用意。当怕的是被否定或被抛弃时，回到「神先爱我们」这条他反复讲的次序上，心才有安放之处。",
+          love: "约翰讲爱时次序非常固定：先是神爱人，然后才是人爱人，他从不把顺序倒过来理解。他还提醒爱要在行为和诚实上，不停在言语上，所以他眼中的爱是具体而可验证的。爱不出来的时候，按他的次序不是更用力地逼自己，而是先回到被爱的那一端安静领受，再去做眼前那一件具体的小事。",
+          confession: "约翰讲认罪时语气是敞开的：认罪的路随时开着，赦免是神信实公义的保证，而不是靠人的自责程度换来的。他把「在光明中行」和认罪连在一起，意思是不躲藏本身就是一种行走方式。内疚拖得久时，与其反复自责，按他所讲的把事情认清、处理完，就把它放下，不再翻出来惩罚自己。",
+          hope: "约翰的盼望带着流放背景：在孤岛上得着的异象，讲的却是眼泪被擦去、一切被更新的结局。他没有用异象逃避当下——流放中他仍写信惦记远方的教会。温和地对照，眼下难处真实存在，同时结局不止于熬过去；惦记并联系远方的人，是他在盼望中仍然去做的具体事，今天同样可以照着做一件。",
+          assurance: "约翰写这封信的目的说得很直白：要信的人「知道」自己有永生，不必靠感觉猜测。把他这个写作目的和他讲的验证方式连起来看，确据在他那里既有应许作根基，也在顺服的小事中慢慢长出来。心里没底时，与其反复审问自己的感觉，不如回到他写下的那几句应许慢慢读，再认真做一件主吩咐的小事。",
+          loneliness: "约翰处理孤单的记载有两面：一面是他把马利亚接到自己家里，家是向人敞开的；另一面是他流放孤岛时，仍自称是远方众人的弟兄，与他们一同有分。这两面放在一起，他应对孤单的方式不是独处修行，而是保持连结——接待身边的人，也惦记远方的人。今天感到孤单时，主动发出一条真实的消息、邀请一个人吃饭，都是沿着这个方向的小步。",
+          gospel: "约翰从「雷子」到反复讲彼此相爱，这个人本身的改变就是理解他教导的背景：他讲的不是天性温和，而是被主多年塑造之后的话。他衡量福音式生活的标准也很具体——照主所行的去行、爱落在行为和诚实上。落到日常，做决定时先问耶稣会怎么做、把惦记一个人换成一个实际动作，就是沿着他这两句话往前走。",
+          gospel_link: "约翰谈连结时始终抓住一个源头：我们爱，因为神先爱我们。在他看来，人的爱、认罪后的恢复，都不是从自己里面硬挤出来的，而是对先来的爱的回应。把这一点放到待人冷淡或发火之后，按他的次序，先回到神先爱了自己这件事上安静一会儿，再回去面对那个人，处理方式会不一样——这正是他所讲的连结所在。"
+        }
+      };
+      /* 思想版遇到经文版未收录的问题时，按人物给的保守推测（不编出处） */
+      var THOUGHT_FALLBACK = {
+        paul: "经文没有直接谈，以下是按其思想的推测：保罗处理问题时，习惯先回到恩典与十字架，再谈人当如何行。若把这个次序放到这个问题上，推测他不会先给一套方法，而是先提醒人：身份已经在基督里被接纳，再从这个根基出发谨慎地找下一步。至于这个题目本身，圣经没有留下他的直接教导，这里只能推到这一层，不作更具体的断言。",
+        peter: "经文没有直接谈，以下是按其思想的推测：彼得谈信仰时很实际，看重先活出来、被问起时再温柔地讲盼望的缘由。若按这个风格推想，他大概会建议先回到眼前该尽的本分上，把能做的一小步做踏实，而不是急于得出一套完整答案。这个题目圣经没有留下他的直接话，这里只能作方向性的推测，不冒充他的教导。",
+        john: "经文没有直接谈，以下是按其思想的推测：约翰思考问题时，习惯回到爱与光上——先确认神先爱了我们，再看人当如何行、如何住在光明中。若按这个次序推想，他大概会先邀请人回到与神的关系里安静省察，再谈具体的行动。至于这个题目本身，圣经没有留下他的直接教导，这里只能推到这一层，不作断言。"
+      };
+      var THOUGHT_NOTE = "思想发挥（保守版）——这是按该人物思想画像的解释性推演，不是经文原话；后端 AI 生成尚未接入，当前为预置示例。";
+
+      var ORDER = ["paul", "peter", "john"];
+      var current = "paul";
+      var mode = "scripture"; /* scripture | thought */
+      var lastQuestion = "";
+      var lastWasNomatch = false;
+
+      var modeTabsEl = document.getElementById("modeTabs");
+      var modeNoteEl = document.getElementById("modeNote");
+      var tabsEl = document.getElementById("tabs");
+      var profileEl = document.getElementById("profile");
+      var examplesEl = document.getElementById("examples");
+      var answerZone = document.getElementById("answerZone");
+      var qInput = document.getElementById("qInput");
+      var askTitle = document.getElementById("askTitle");
+      var floatBack = document.getElementById("floatBack");
+      var currentTopicId = null;
+
+      function el(tag, cls, text) {
+        var n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text != null) n.textContent = text;
+        return n;
+      }
+
+      function renderModeTabs() {
+        modeTabsEl.innerHTML = "";
+        var modes = [
+          { id: "scripture", name: "经文版", sub: "只用经文记载" },
+          { id: "thought", name: "思想版", sub: "经文 + 保守发挥" }
+        ];
+        modes.forEach(function (m) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "mode-tab";
+          b.setAttribute("role", "tab");
+          b.setAttribute("aria-selected", m.id === mode ? "true" : "false");
+          b.appendChild(el("span", "m-name", m.name));
+          b.appendChild(el("span", "m-sub", m.sub));
+          b.addEventListener("click", function () { setMode(m.id); });
+          modeTabsEl.appendChild(b);
+        });
+        modeNoteEl.textContent = mode === "thought"
+          ? "思想版：先看经文版的完整回答，底部多一段保守的「思想发挥」。发挥为预置示例，后端 AI 生成尚未接入。"
+          : "经文版：回答只用圣经记载的经历与原话，查不到就明说不编。";
+      }
+
+      function setMode(next) {
+        if (next === mode) return;
+        mode = next;
+        renderModeTabs();
+        renderProfile();
+        /* 已打开主题或兜底时，同一内容在另一模式下重新打开，方便对照 */
+        var person = PEOPLE[current];
+        if (currentTopicId && person.topics[currentTopicId]) {
+          renderAnswer(person, person.topics[currentTopicId], currentTopicId, lastQuestion || ("关于「" + person.topics[currentTopicId].label + "」"));
+        } else if (lastWasNomatch && lastQuestion) {
+          ask(lastQuestion);
+        }
+      }
+
+      function buildThoughtBox(text) {
+        var box = el("div", "thought-box");
+        box.appendChild(el("h3", null, "思想发挥"));
+        box.appendChild(el("p", "thought-note", THOUGHT_NOTE));
+        box.appendChild(el("p", "thought-text", text));
+        return box;
+      }
+
+      function renderTabs() {
+        tabsEl.innerHTML = "";
+        ORDER.forEach(function (key) {
+          var p = PEOPLE[key];
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "tab";
+          b.setAttribute("role", "tab");
+          b.setAttribute("aria-selected", key === current ? "true" : "false");
+          var n = el("span", "t-name", p.name);
+          var s = el("span", "t-sub", p.sub);
+          b.appendChild(n); b.appendChild(s);
+          b.addEventListener("click", function () { selectPerson(key); });
+          tabsEl.appendChild(b);
+        });
+      }
+
+      function renderProfile() {
+        var p = PEOPLE[current];
+        profileEl.innerHTML = "";
+
+        var id = el("p", "identity", p.identity);
+        profileEl.appendChild(id);
+
+        profileEl.appendChild(el("h2", null, "关键场景"));
+        var ul = el("ul", "scenes");
+        p.scenes.forEach(function (sc) {
+          var li = el("li");
+          li.appendChild(document.createTextNode(sc.text));
+          li.appendChild(el("span", "ref", sc.ref));
+          ul.appendChild(li);
+        });
+        profileEl.appendChild(ul);
+
+        profileEl.appendChild(el("h2", null, "核心思想"));
+        var ul2 = el("ul", "thoughts");
+        p.thoughts.forEach(function (t) {
+          var li = el("li");
+          li.appendChild(el("span", null, t.text));
+          li.appendChild(el("span", "ref", t.ref));
+          ul2.appendChild(li);
+        });
+        profileEl.appendChild(ul2);
+
+        /* 思想画像：只在思想版显示；经文版完全是经文，不出现画像 */
+        if (p.portrait && mode === "thought") {
+          profileEl.appendChild(el("h2", null, "思想画像"));
+          var pbox = el("div", "portrait");
+          pbox.appendChild(el("p", "portrait-note", "以下画像由该人物的全部相关经文提炼而成，每条挂出处；画像是总结性表述，不是经文原话。"));
+          p.portrait.forEach(function (it) {
+            var row = el("div", "p-item");
+            var hp = el("p", "p-head");
+            hp.appendChild(el("strong", null, it.k));
+            row.appendChild(hp);
+            row.appendChild(el("p", "p-text", it.text));
+            pbox.appendChild(row);
+          });
+          profileEl.appendChild(pbox);
+        }
+
+        profileEl.appendChild(el("h2", null, "说话风格"));
+        profileEl.appendChild(el("p", "style-line", p.style));
+      }
+
+      function renderExamples() {
+        var p = PEOPLE[current];
+        askTitle.textContent = "问" + p.name + "一个问题";
+        qInput.placeholder = p.examples[0];
+        examplesEl.innerHTML = "";
+        p.examples.forEach(function (q) {
+          var b = el("button", "qitem");
+          b.type = "button";
+          b.appendChild(el("span", null, q));
+          b.appendChild(el("span", "chev", "›"));
+          b.addEventListener("click", function () { ask(q); });
+          examplesEl.appendChild(b);
+        });
+      }
+
+      function selectPerson(key) {
+        current = key;
+        currentTopicId = null;
+        lastQuestion = "";
+        lastWasNomatch = false;
+        floatBack.hidden = true;
+        renderTabs();
+        renderProfile();
+        renderExamples();
+        answerZone.innerHTML = "";
+        answerZone.appendChild(el("p", "empty-hint", "这是" + PEOPLE[key].name + "的档案。点一个示例问题，或者输入你自己的问题试试。"));
+      }
+
+      function matchTopic(q) {
+        for (var i = 0; i < TOPIC_KEYS.length; i++) {
+          var t = TOPIC_KEYS[i];
+          for (var j = 0; j < t.words.length; j++) {
+            if (q.indexOf(t.words[j]) !== -1) return t.id;
+          }
+        }
+        return null;
+      }
+
+      function ask(question) {
+        var q = (question || "").trim();
+        if (!q) { qInput.focus(); return; }
+        qInput.value = q;
+        var person = PEOPLE[current];
+        var topicId = matchTopic(q);
+        var topic = topicId ? person.topics[topicId] : null;
+
+        answerZone.innerHTML = "";
+        var head = document.createElement("h2");
+        head.textContent = person.name + "的回答";
+        head.style.cssText = "font-size:20px;font-weight:700;margin:0 0 12px;";
+        answerZone.appendChild(head);
+
+        lastQuestion = q;
+        if (!topic) {
+          lastWasNomatch = true;
+          currentTopicId = null;
+          var card = el("div", "nomatch");
+          card.appendChild(el("p", null, "圣经没有记载" + person.name + "直接谈过这个问题，我不能替他编。以下是他谈过的主题，你可以换个问法："));
+          var btns = el("div", "topic-btns");
+          Object.keys(person.topics).forEach(function (tid) {
+            var t = person.topics[tid];
+            var b = el("button", "chip", t.label);
+            b.type = "button";
+            b.addEventListener("click", function () { renderAnswer(person, t, tid, "关于「" + t.label + "」"); });
+            btns.appendChild(b);
+          });
+          card.appendChild(btns);
+          if (mode === "thought") {
+            var tb = buildThoughtBox(THOUGHT_FALLBACK[current]);
+            tb.style.marginTop = "18px";
+            card.appendChild(tb);
+          }
+          answerZone.appendChild(card);
+          floatBack.hidden = false;
+          answerZone.scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
+        renderAnswer(person, topic, topicId, q);
+        answerZone.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      function renderAnswer(person, topic, topicId, questionText) {
+        currentTopicId = topicId;
+        lastQuestion = questionText;
+        lastWasNomatch = false;
+        var old = answerZone.querySelector(".answer-card, .nomatch");
+        if (old) old.remove();
+        var existingHead = answerZone.querySelector("h2");
+        if (!existingHead) {
+          var head = document.createElement("h2");
+          head.textContent = person.name + "的回答";
+          head.style.cssText = "font-size:20px;font-weight:700;margin:0 0 12px;";
+          answerZone.appendChild(head);
+        } else {
+          existingHead.textContent = person.name + "的回答";
+        }
+
+        var card = el("div", "answer-card");
+
+        /* 答案顶部：返回问题列表 */
+        var topNav = el("div", "top-nav");
+        var topBack = el("button", "back-link", "← 其他问题");
+        topBack.type = "button";
+        topBack.addEventListener("click", backToList);
+        topNav.appendChild(topBack);
+        card.appendChild(topNav);
+
+        var qp = el("p", "a-q");
+        qp.appendChild(el("b", null, "你问：" + questionText));
+        card.appendChild(qp);
+
+        /* 定义框（仅「福音式的生活」主题，三人共用） */
+        if (topicId === "gospel") {
+          card.appendChild(el("div", "def-box", GOSPEL_DEF));
+        }
+
+        /* 主题自带的开头说明（如「效法保罗」的限定） */
+        if (topic.lead) {
+          card.appendChild(el("div", "def-box", topic.lead));
+        }
+
+        /* 一、他经历过 */
+        var s1 = el("div", "a-sec");
+        s1.appendChild(el("h3", null, "他经历过"));
+        var sp = el("p", null, topic.scene);
+        sp.appendChild(el("span", "ref", "（" + topic.sceneRef + "）"));
+        s1.appendChild(sp);
+        card.appendChild(s1);
+
+        /* 二、他怎么说 / 经文这样记 */
+        var s2 = el("div", "a-sec");
+        s2.appendChild(el("h3", null, topic.narrative ? "经文这样记" : "他怎么说"));
+        topic.quotes.forEach(function (qt) {
+          var box = el("div", "quote");
+          box.appendChild(el("p", null, qt.narrative ? qt.narrative : "「" + qt.text + "」"));
+          box.appendChild(el("span", "ref", "—— " + qt.ref));
+          s2.appendChild(box);
+        });
+        card.appendChild(s2);
+
+        /* 更深一层（部分主题有） */
+        if (topic.deeper) {
+          var sd = el("div", "a-sec");
+          sd.appendChild(el("h3", null, "更深一层"));
+          sd.appendChild(el("p", null, topic.deeper.text));
+          topic.deeper.quotes.forEach(function (qt) {
+            var dbox = el("div", "quote");
+            dbox.style.marginTop = "8px";
+            dbox.appendChild(el("p", null, "「" + qt.text + "」"));
+            dbox.appendChild(el("span", "ref", "—— " + qt.ref));
+            sd.appendChild(dbox);
+          });
+          card.appendChild(sd);
+        }
+
+        /* 三、具体怎么做 */
+        var s3 = el("div", "a-sec");
+        s3.appendChild(el("h3", null, "具体怎么做"));
+        var list = el("div", "actions");
+        topic.actions.forEach(function (a) {
+          var item = el("div", "action");
+          var hp = el("p", "a-head");
+          hp.appendChild(el("strong", null, a.head));
+          item.appendChild(hp);
+          item.appendChild(el("p", "a-basis", a.basis));
+          var dp = el("p", "a-do");
+          dp.appendChild(el("span", "a-arrow", "→ "));
+          dp.appendChild(document.createTextNode(a.act));
+          item.appendChild(dp);
+          item.appendChild(el("span", "tag", "（应用，按他的思想推断）"));
+          list.appendChild(item);
+        });
+        s3.appendChild(list);
+        card.appendChild(s3);
+
+        /* 其他人物同一主题 */
+        var others = [];
+        ORDER.forEach(function (key) {
+          if (key === current) return;
+          var op = PEOPLE[key];
+          if (op.topics[topicId]) others.push({ key: key, person: op, topic: op.topics[topicId] });
+        });
+        if (others.length) {
+          var odiv = el("div", "others");
+          odiv.appendChild(document.createTextNode("同一个主题，也可以看看："));
+          others.forEach(function (o) {
+            var b = el("button", null, o.person.name + "谈「" + o.topic.label + "」");
+            b.type = "button";
+            b.addEventListener("click", function () {
+              selectPerson(o.key);
+              ask(o.topic.label);
+            });
+            odiv.appendChild(b);
+          });
+          card.appendChild(odiv);
+        }
+
+        /* 思想版：经文答案之后，底部加一段保守发挥（预置文本） */
+        if (mode === "thought") {
+          var ttext = (THOUGHT[current] && THOUGHT[current][topicId]) || THOUGHT_FALLBACK[current];
+          card.appendChild(buildThoughtBox(ttext));
+        }
+
+        /* 答案底部：读完直接去别处，不用滑回去 */
+        var nav = el("div", "answer-nav");
+        var bBack = el("button", "nav-btn nav-back", "← 其他问题");
+        bBack.type = "button";
+        bBack.addEventListener("click", backToList);
+        var bNext = el("button", "nav-btn nav-next", "下一个主题 →");
+        bNext.type = "button";
+        bNext.addEventListener("click", nextTopic);
+        nav.appendChild(bBack);
+        nav.appendChild(bNext);
+        card.appendChild(nav);
+
+        answerZone.appendChild(card);
+        floatBack.hidden = false;
+      }
+
+      /* 收起答案，平滑滚回问题列表 */
+      function backToList() {
+        currentTopicId = null;
+        lastQuestion = "";
+        lastWasNomatch = false;
+        floatBack.hidden = true;
+        answerZone.innerHTML = "";
+        answerZone.appendChild(el("p", "empty-hint", "点一个问题，或者输入你自己的问题试试。"));
+        document.querySelector(".ask").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      /* 按该人物主题顺序打开下一个主题 */
+      function nextTopic() {
+        var person = PEOPLE[current];
+        var keys = Object.keys(person.topics);
+        var idx = keys.indexOf(currentTopicId);
+        var nid = keys[(idx + 1) % keys.length];
+        var t = person.topics[nid];
+        renderAnswer(person, t, nid, "关于「" + t.label + "」");
+        answerZone.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      floatBack.addEventListener("click", backToList);
+      document.getElementById("askBtn").addEventListener("click", function () { ask(qInput.value); });
+      qInput.addEventListener("keydown", function (e) { if (e.key === "Enter") ask(qInput.value); });
+
+      renderModeTabs();
+      renderTabs();
+      renderProfile();
+      renderExamples();
+    </script>
+  </body>
+</html>
